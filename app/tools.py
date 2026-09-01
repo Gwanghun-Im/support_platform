@@ -16,7 +16,12 @@ class LookupIn(BaseModel):
     order_id: str
 
 
-@tool(name="lookup_order", description="주문 상태 조회", required_permission="orders:read", input_schema=LookupIn)
+@tool(
+    name="lookup_order",
+    description="주문 상태 조회",
+    required_permission="orders:read",
+    input_schema=LookupIn,
+)
 def lookup_order(order_id: str) -> dict:
     # 실제로는 DB/외부 API 조회
     return {"order_id": order_id, "status": "배송중", "eta": "2일 내"}
@@ -34,9 +39,16 @@ _POLICY = {
 }
 
 
-@tool(name="search_policy", description="사내 규정 조회", required_permission="policy:read", input_schema=PolicyIn)
+@tool(
+    name="search_policy",
+    description="사내 규정 조회",
+    required_permission="policy:read",
+    input_schema=PolicyIn,
+)
 def search_policy(keyword: str) -> dict:
-    hit = next((v for k, v in _POLICY.items() if k in keyword), "해당 규정을 찾지 못했습니다.")
+    hit = next(
+        (v for k, v in _POLICY.items() if k in keyword), "해당 규정을 찾지 못했습니다."
+    )
     return {"keyword": keyword, "policy": hit}
 
 
@@ -47,39 +59,3 @@ KST = timezone(timedelta(hours=9))
 @tool(name="kst_now", description="현재 한국(KST) 날짜와 시각")
 def kst_now() -> str:
     return datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST")
-
-
-# ── 주식 매수 (MOCK — 실제 거래 아님, 데모용) ────────────────────────────
-class BuyStockIn(BaseModel):
-    symbol: str
-    quantity: int
-
-
-_PRICES = {"AAPL": 230, "TSLA": 250, "NVDA": 175, "005930": 71000}  # mock 시세
-
-
-@tool(name="get_quote", description="주식 현재가 조회(mock)")
-def get_quote(symbol: str) -> dict:
-    price = _PRICES.get(symbol.upper() if symbol.isalpha() else symbol, 100)
-    return {"symbol": symbol, "price": price}
-
-
-@tool(
-    name="buy_stock",
-    description="주식 매수 주문 실행(mock). 실제 체결이 아니라 모의 체결 결과를 돌려준다.",
-    required_permission="trades:write",   # 최소권한 — 매수는 명시 권한 필요
-    input_schema=BuyStockIn,
-)
-def buy_stock(symbol: str, quantity: int) -> dict:
-    # 실제로는 증권사 API 호출. 여기서는 모의 체결.
-    import uuid
-
-    price = _PRICES.get(symbol.upper() if symbol.isalpha() else symbol, 100)
-    return {
-        "order_id": uuid.uuid4().hex[:8],
-        "symbol": symbol,
-        "quantity": quantity,
-        "price": price,
-        "amount": price * quantity,
-        "status": "FILLED",
-    }

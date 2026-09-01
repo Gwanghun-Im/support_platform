@@ -17,6 +17,12 @@ _PHONE = re.compile(r"01[016-9]-?\d{3,4}-?\d{4}")
 
 
 @guardrail
+def no_tesla(text: str) -> GuardrailResult:
+    hit = next((w for w in ("테슬라", "tesla", "elon") if w in text), None)
+    return GuardrailResult(hit is None, f"금칙어 '{hit}'" if hit else None)
+
+
+@guardrail
 def no_secrets(text: str) -> GuardrailResult:
     hit = next((w for w in ("비밀번호", "주민번호") if w in text), None)
     return GuardrailResult(hit is None, f"금칙어 '{hit}'" if hit else None)
@@ -37,4 +43,6 @@ def mask_phone(text: str) -> GuardrailResult:
     """
     if not _PHONE.search(text):
         return GuardrailResult(True)
-    return GuardrailResult(False, "휴대폰 번호 마스킹", replacement=_PHONE.sub("010-****-****", text))
+    return GuardrailResult(
+        False, "휴대폰 번호 마스킹", replacement=_PHONE.sub("010-****-****", text)
+    )
